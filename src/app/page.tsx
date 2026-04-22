@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, FormEvent, useEffect } from "react";
 import Image from "next/image";
 import {
   Scissors,
@@ -9,73 +9,61 @@ import {
   Palette,
   Swords,
   Star,
-  MessageCircle,
   CheckCircle2,
-  Award,
   Zap,
+  ArrowRight,
 } from "lucide-react";
 
-/* ─────────────────────────────────────────
-   CONFIGURACIÓN — editá estos valores
-   ───────────────────────────────────────── */
+/* ── Config ── */
 const CONFIG = {
-  whatsappNumber: "549XXXXXXXXXX", // ← reemplazá con el número real (sin + ni guiones)
+  whatsappNumber: "549XXXXXXXXXX",
   instagramHandle: "owhen16.barber",
   barbershopName: "Blessed Barber Studio",
   barbershopInstagram: "benditos.barbershop",
-  barberName: "Owhen Aurora Porras",
 };
 
 const SERVICES = [
-  {
-    name: "Corte Clásico",
-    description: "Fade, taper o tijera. Definición y acabado perfecto.",
-    price: "Consultá",
-    Icon: Scissors,
-  },
-  {
-    name: "Corte + Barba",
-    description: "El combo completo. Corte a medida más perfilado de barba.",
-    price: "Consultá",
-    Icon: Zap,
-  },
-  {
-    name: "Barba Premium",
-    description: "Perfilado, definición y arreglo con navaja.",
-    price: "Consultá",
-    Icon: Slice,
-  },
-  {
-    name: "Diseño Artístico",
-    description: "Cortes con diseño personalizado. Arte en cada detalle.",
-    price: "Consultá",
-    Icon: Trophy,
-  },
+  { name: "Corte Clásico",   desc: "Fade, taper o tijera. Definición y acabado perfecto.",           Icon: Scissors },
+  { name: "Corte + Barba",   desc: "El combo completo. Corte a medida más perfilado de barba.",      Icon: Zap      },
+  { name: "Barba Premium",   desc: "Perfilado, definición y arreglo con navaja.",                    Icon: Slice    },
+  { name: "Diseño Artístico",desc: "Cortes con diseño personalizado. Arte en cada detalle.",         Icon: Trophy   },
 ];
 
-// Imágenes curadas del Instagram de Owhen (guardadas en /public/gallery/)
-const GALLERY_ITEMS = [
-  { file: "25.jpg", alt: "Diseño artístico de competencia — corte con color" },
-  { file: "5.jpg",  alt: "Textured crop con mid fade" },
-  { file: "10.jpg", alt: "Taper fade clásico" },
-  { file: "3.jpg",  alt: "Fade con diseño en raya" },
-  { file: "9.jpg",  alt: "Rulos naturales con fade bajo" },
-  { file: "18.jpg", alt: "Crop texturizado moderno" },
+const GALLERY = [
+  { file: "25.jpg", alt: "Diseño artístico de competencia" },
+  { file: "5.jpg",  alt: "Textured crop con mid fade"      },
+  { file: "10.jpg", alt: "Taper fade clásico"              },
+  { file: "3.jpg",  alt: "Fade con diseño en raya"         },
+  { file: "9.jpg",  alt: "Rulos con fade bajo"             },
+  { file: "18.jpg", alt: "Crop texturizado moderno"        },
 ];
 
-/* ───── UTILS ───── */
-function buildWhatsAppUrl(name: string, phone: string, service: string) {
-  const message = encodeURIComponent(
-    `Hola Owhen! Vi tu página web y me gustaría reservar un turno.\n\n` +
-      `*Nombre:* ${name}\n` +
-      `*Teléfono:* ${phone}\n` +
-      `*Servicio:* ${service}\n\n` +
-      `¿Cuándo tenés disponibilidad?`
-  );
-  return `https://wa.me/${CONFIG.whatsappNumber}?text=${message}`;
+/* ── Utils ── */
+function wa(msg: string) {
+  return `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`;
 }
 
-/* ───── ÍCONOS DE MARCA (Lucide no los tiene) ───── */
+/* ── Scroll reveal hook ── */
+function useReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const delay = Number(e.target.getAttribute("data-delay") ?? 0);
+          setTimeout(() => e.target.classList.add("revealed"), delay);
+          obs.unobserve(e.target);
+        });
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
+    );
+    els.forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, []);
+}
+
+/* ── Brand SVG icons ── */
 function WhatsAppIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -92,22 +80,19 @@ function InstagramIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/* ───── COMPONENTES ───── */
-
+/* ════════════════════════════════════════
+   NAVBAR
+════════════════════════════════════════ */
 function Navbar() {
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-md border-b border-white/5">
-      <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
-        <span className="text-xl font-black tracking-widest text-white uppercase">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-black/70 backdrop-blur-lg border-b border-white/[0.06]">
+      <div className="max-w-7xl mx-auto px-6 md:px-10 py-4 flex items-center justify-between">
+        <span className="font-bebas text-xl tracking-widest text-white uppercase">
           Owhen<span style={{ color: "#C9A84C" }}> Barber</span>
         </span>
-        <a
-          href={`https://wa.me/${CONFIG.whatsappNumber}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-primary px-5 py-2 rounded-full text-sm font-bold tracking-wide inline-flex items-center gap-2"
-        >
-          <WhatsAppIcon size={16} />
+        <a href={wa("Hola Owhen! Quiero reservar un turno")} target="_blank" rel="noopener noreferrer"
+          className="cta-primary py-2.5 px-5 text-xs">
+          <WhatsAppIcon size={15} />
           Reservar turno
         </a>
       </div>
@@ -115,129 +100,153 @@ function Navbar() {
   );
 }
 
+/* ════════════════════════════════════════
+   HERO — split layout, photo right
+════════════════════════════════════════ */
 function Hero() {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#0a0a0a]">
-      <div className="absolute inset-0 overflow-hidden">
-        <div
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-3xl"
-          style={{ background: "rgba(201,168,76,0.06)" }}
-        />
-        <div
-          className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full blur-3xl"
-          style={{ background: "rgba(201,168,76,0.04)" }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage: `repeating-linear-gradient(45deg, #C9A84C 0px, #C9A84C 1px, transparent 1px, transparent 60px)`,
-          }}
-        />
-      </div>
-
-      <div className="relative z-10 max-w-4xl mx-auto px-5 text-center">
-        <div
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2 mb-8 border"
-          style={{ background: "rgba(201,168,76,0.1)", borderColor: "rgba(201,168,76,0.3)" }}
-        >
-          <Scissors size={13} style={{ color: "#C9A84C" }} />
-          <span className="text-xs font-bold tracking-widest uppercase" style={{ color: "#C9A84C" }}>
-            Blessed Barber Studio
-          </span>
+    <section className="grain relative min-h-screen grid grid-cols-1 lg:grid-cols-[55%_45%] bg-[#0a0a0a] overflow-hidden">
+      {/* Left — content */}
+      <div className="relative z-10 flex flex-col justify-center px-6 md:px-12 lg:px-20 pt-28 pb-16">
+        {/* Label */}
+        <div className="section-label mb-8" data-reveal>
+          <span>Blessed Barber Studio</span>
         </div>
 
-        <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-none mb-6 tracking-tight">
-          Cortes que
+        {/* Headline */}
+        <h1
+          className="font-bebas uppercase text-white leading-[0.88] mb-8"
+          style={{ fontSize: "clamp(72px, 10vw, 136px)" }}
+          data-reveal data-delay="80"
+        >
+          Cortes
           <br />
-          <span
-            className="text-transparent bg-clip-text"
-            style={{
-              backgroundImage: "linear-gradient(135deg, #C9A84C, #E8C96D)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-            }}
-          >
-            te definen
-          </span>
+          <span style={{ color: "#C9A84C" }}>que te</span>
+          <br />
+          definen
         </h1>
 
-        <p className="text-white/60 text-lg md:text-xl max-w-xl mx-auto mb-10 leading-relaxed">
-          Más de <strong className="text-white">6 años</strong> transformando looks. Ganador de
-          competencias internacionales. Cada corte, una obra de arte.
+        <p className="text-white/50 text-base max-w-xs leading-relaxed mb-10"
+          data-reveal data-delay="160">
+          6 años de oficio. Ganador de competencias internacionales.
+          Arte en cada corte.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <a
-            href={`https://wa.me/${CONFIG.whatsappNumber}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-primary px-8 py-4 rounded-full text-base font-bold tracking-wide inline-flex items-center justify-center gap-2"
-          >
-            <WhatsAppIcon />
+        {/* CTAs */}
+        <div className="flex flex-wrap gap-4 mb-16" data-reveal data-delay="240">
+          <a href={wa("Hola Owhen! Quiero reservar un turno")} target="_blank" rel="noopener noreferrer"
+            className="cta-primary">
+            <WhatsAppIcon size={17} />
             Reservar mi turno
           </a>
-          <a
-            href="#servicios"
-            className="px-8 py-4 rounded-full border border-white/20 text-white/80 hover:border-[#C9A84C]/50 hover:text-white transition-all duration-300 text-base font-semibold"
-          >
-            Ver servicios
+          <a href="#galeria" className="cta-secondary">
+            Ver trabajos
+            <ArrowRight size={15} />
           </a>
         </div>
 
-        <div className="mt-20 grid grid-cols-3 gap-4 max-w-lg mx-auto">
+        {/* Stats */}
+        <div className="flex gap-10 pt-8 border-t border-white/[0.08]" data-reveal data-delay="320">
           {[
-            { value: "6+", label: "Años de exp." },
-            { value: "1.6K", label: "Seguidores" },
-            { value: null, label: "Competencias", icon: <Trophy size={28} style={{ color: "#C9A84C" }} /> },
-          ].map((stat) => (
-            <div key={stat.label} className="text-center flex flex-col items-center">
-              {stat.icon ?? (
-                <div className="text-2xl md:text-3xl font-black" style={{ color: "#C9A84C" }}>
-                  {stat.value}
-                </div>
-              )}
-              <div className="text-white/40 text-xs mt-1 uppercase tracking-wider">{stat.label}</div>
+            { n: "6+",  label: "Años de experiencia" },
+            { n: "1.6K",label: "Seguidores"          },
+            { n: "2",   label: "Competencias ganadas"},
+          ].map((s) => (
+            <div key={s.label}>
+              <div className="font-bebas text-[2.5rem] text-white leading-none">{s.n}</div>
+              <div className="text-white/30 text-[10px] uppercase tracking-widest mt-1">{s.label}</div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce opacity-40">
-        <div className="w-px h-12" style={{ background: "linear-gradient(to bottom, #C9A84C, transparent)" }} />
+      {/* Right — competition photo */}
+      <div className="relative hidden lg:block">
+        <Image
+          src="/gallery/25.jpg"
+          alt="Owhen Barber — diseño artístico de competencia"
+          fill
+          className="object-cover object-center"
+          priority
+        />
+        {/* Blend into left */}
+        <div className="absolute inset-0"
+          style={{ background: "linear-gradient(to right, #0a0a0a 0%, transparent 35%)" }} />
+        {/* Vignette bottom */}
+        <div className="absolute inset-0"
+          style={{ background: "linear-gradient(to top, #0a0a0a 0%, transparent 40%)" }} />
+      </div>
+
+      {/* Mobile: faded background image */}
+      <div className="absolute inset-0 lg:hidden">
+        <Image src="/gallery/25.jpg" alt="" fill className="object-cover object-top opacity-15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-[#0a0a0a]/60" />
+      </div>
+
+      {/* Scroll cue */}
+      <div className="absolute bottom-8 left-6 md:left-12 lg:left-20 flex items-center gap-3 opacity-30">
+        <div className="w-px h-10" style={{ background: "linear-gradient(to bottom, #C9A84C, transparent)" }} />
+        <span className="text-[10px] uppercase tracking-widest text-white/50 rotate-90 origin-left translate-y-5">
+          scroll
+        </span>
       </div>
     </section>
   );
 }
 
+/* ════════════════════════════════════════
+   SERVICES — editorial numbered list
+════════════════════════════════════════ */
 function Services() {
   return (
-    <section id="servicios" className="py-24 bg-[#111111]">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="text-center mb-16">
-          <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: "#C9A84C" }}>
-            Lo que hago
-          </p>
-          <h2 className="text-4xl md:text-5xl font-black text-white">Servicios</h2>
+    <section id="servicios" className="py-24 bg-[#0a0a0a] border-t border-white/[0.06]">
+      <div className="max-w-5xl mx-auto px-6 md:px-12">
+        {/* Header */}
+        <div className="flex items-end justify-between mb-14" data-reveal>
+          <div>
+            <div className="section-label mb-3">
+              <span>Servicios</span>
+            </div>
+            <h2 className="font-bebas text-6xl md:text-7xl text-white uppercase">Lo que hago</h2>
+          </div>
+          <a href={wa("Hola! Quiero consultar sobre los servicios")} target="_blank" rel="noopener noreferrer"
+            className="hidden md:flex cta-primary py-3 px-6 text-sm">
+            <WhatsAppIcon size={16} />
+            Consultar
+          </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {SERVICES.map(({ name, description, price, Icon }) => (
+        {/* Numbered list */}
+        <div className="divide-y divide-white/[0.07]">
+          {SERVICES.map(({ name, desc, Icon }, i) => (
             <div
               key={name}
-              className="card-hover bg-[#1a1a1a] rounded-2xl p-6 flex flex-col border border-white/5 hover:border-[#C9A84C]/30 transition-colors duration-300"
+              className="service-row flex items-center gap-5 md:gap-8"
+              data-reveal
+              data-delay={i * 70}
             >
-              <Icon size={32} style={{ color: "#C9A84C" }} className="mb-4" />
-              <h3 className="text-white font-bold text-lg mb-2">{name}</h3>
-              <p className="text-white/50 text-sm leading-relaxed flex-1">{description}</p>
-              <div className="mt-5 pt-5 border-t border-white/5 flex items-center justify-between">
-                <span className="font-bold text-sm" style={{ color: "#C9A84C" }}>{price}</span>
+              <span className="font-bebas text-4xl md:text-5xl shrink-0 w-12 text-right"
+                style={{ color: "rgba(201,168,76,0.22)" }}>
+                0{i + 1}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2.5 mb-0.5">
+                  <Icon size={14} style={{ color: "#C9A84C" }} />
+                  <h3 className="text-white font-semibold text-base md:text-lg">{name}</h3>
+                </div>
+                <p className="text-white/40 text-sm truncate">{desc}</p>
+              </div>
+              <div className="flex items-center gap-4 shrink-0">
+                <span className="text-sm font-bold hidden sm:block" style={{ color: "#C9A84C" }}>
+                  Consultá
+                </span>
                 <a
-                  href={`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(`Hola! Quiero info sobre ${name}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-white/40 hover:text-[#C9A84C] transition-colors font-medium"
+                  href={wa(`Hola! Quiero info sobre ${name}`)}
+                  target="_blank" rel="noopener noreferrer"
+                  className="service-arrow flex items-center gap-1.5 text-xs font-semibold"
+                  style={{ color: "#C9A84C" }}
                 >
-                  Preguntar →
+                  Preguntar <ArrowRight size={12} />
                 </a>
               </div>
             </div>
@@ -248,61 +257,62 @@ function Services() {
   );
 }
 
+/* ════════════════════════════════════════
+   GALLERY — feature + supporting grid
+════════════════════════════════════════ */
 function Gallery() {
   return (
-    <section id="galeria" className="py-24 bg-[#0a0a0a]">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="text-center mb-16">
-          <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: "#C9A84C" }}>
-            Portfolio
-          </p>
-          <h2 className="text-4xl md:text-5xl font-black text-white">Trabajos recientes</h2>
-          <p className="text-white/40 mt-3 text-sm">
-            Seguime en{" "}
-            <a
-              href={`https://instagram.com/${CONFIG.instagramHandle}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:underline"
-              style={{ color: "#C9A84C" }}
-            >
-              @{CONFIG.instagramHandle}
-            </a>{" "}
-            para ver todos los cortes
-          </p>
+    <section id="galeria" className="py-24 bg-[#0f0f0f]">
+      <div className="max-w-7xl mx-auto px-6 md:px-12">
+        {/* Header */}
+        <div className="flex items-end justify-between mb-10" data-reveal>
+          <div>
+            <div className="section-label mb-3">
+              <span>Portfolio</span>
+            </div>
+            <h2 className="font-bebas text-6xl md:text-7xl text-white uppercase">Trabajos</h2>
+          </div>
+          <a href={`https://instagram.com/${CONFIG.instagramHandle}`} target="_blank" rel="noopener noreferrer"
+            className="hidden md:flex items-center gap-2 text-sm text-white/35 hover:text-white transition-colors">
+            <InstagramIcon size={15} />
+            @{CONFIG.instagramHandle}
+          </a>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {GALLERY_ITEMS.map((item) => (
-            <div
-              key={item.file}
-              className="overflow-hidden rounded-xl aspect-square bg-[#1a1a1a] border border-white/5 relative group"
-            >
-              <Image
-                src={`/gallery/${item.file}`}
-                alt={item.alt}
-                fill
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-                sizes="(max-width: 768px) 50vw, 33vw"
-              />
-              <div
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-300"
-                style={{ background: "rgba(0,0,0,0.3)" }}
-              />
+        {/* Feature image — the competition piece */}
+        <div className="gallery-item relative h-[56vh] mb-3 cursor-pointer" data-reveal>
+          <Image src="/gallery/25.jpg" alt="Diseño artístico de competencia — Owhen Barber" fill
+            className="object-cover" />
+          <div className="absolute inset-0"
+            style={{ background: "linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 55%)" }} />
+          {/* Label bottom-left */}
+          <div className="absolute bottom-5 left-6 flex items-center gap-3">
+            <Trophy size={14} style={{ color: "#C9A84C" }} />
+            <span className="text-white/60 text-xs uppercase tracking-widest">
+              Diseño artístico · Competencia
+            </span>
+          </div>
+          {/* Number top-right */}
+          <span className="absolute top-5 right-6 font-bebas text-5xl" style={{ color: "rgba(255,255,255,0.08)" }}>
+            01
+          </span>
+        </div>
+
+        {/* Supporting grid — remaining 5 */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {GALLERY.slice(1).map(({ file, alt }, i) => (
+            <div key={file} className="gallery-item aspect-square bg-[#1a1a1a]"
+              data-reveal data-delay={i * 55}>
+              <Image src={`/gallery/${file}`} alt={alt} fill className="object-cover" />
             </div>
           ))}
         </div>
 
-        <div className="text-center mt-10">
-          <a
-            href={`https://instagram.com/${CONFIG.instagramHandle}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-300 font-semibold text-sm border"
-            style={{ borderColor: "rgba(201,168,76,0.4)", color: "#C9A84C" }}
-          >
-            <InstagramIcon />
-            Ver todos en Instagram
+        <div className="mt-8 text-center" data-reveal>
+          <a href={`https://instagram.com/${CONFIG.instagramHandle}`} target="_blank" rel="noopener noreferrer"
+            className="cta-outline">
+            <InstagramIcon size={15} />
+            Ver más en Instagram
           </a>
         </div>
       </div>
@@ -310,6 +320,9 @@ function Gallery() {
   );
 }
 
+/* ════════════════════════════════════════
+   ABOUT — editorial, story-led
+════════════════════════════════════════ */
 function About() {
   const logros = [
     { Icon: Trophy,   label: "Ganador Cosmo 2023" },
@@ -319,74 +332,62 @@ function About() {
   ];
 
   return (
-    <section id="sobre-mi" className="py-24 bg-[#111111]">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <div className="relative">
-            <div className="aspect-[3/4] max-w-sm mx-auto bg-[#1a1a1a] rounded-2xl border border-white/5 overflow-hidden relative">
-              <Image
-                src="/gallery/1.jpg"
-                alt="Owhen Aurora Porras en Blessed Barber Studio"
-                fill
-                className="object-cover object-top"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-              />
-              <div
-                className="absolute bottom-0 left-0 right-0 h-1/3"
-                style={{ background: "linear-gradient(to top, rgba(0,0,0,0.6), transparent)" }}
-              />
+    <section id="sobre-mi" className="py-24 bg-[#0a0a0a]">
+      <div className="max-w-7xl mx-auto px-6 md:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+          {/* Photo */}
+          <div className="relative" data-reveal>
+            <div className="aspect-[3/4] max-w-sm mx-auto rounded-2xl overflow-hidden relative bg-[#1a1a1a]">
+              <Image src="/gallery/1.jpg" alt="Owhen Aurora Porras en Blessed Barber Studio"
+                fill className="object-cover object-top" />
+              <div className="absolute inset-0"
+                style={{ background: "linear-gradient(to top, rgba(0,0,0,0.5), transparent 60%)" }} />
             </div>
-            <div
-              className="absolute -bottom-4 -right-4 lg:right-auto lg:-left-4 rounded-2xl px-5 py-4 text-center shadow-xl"
-              style={{ background: "#C9A84C", color: "#0a0a0a" }}
-            >
-              <div className="text-3xl font-black">6+</div>
-              <div className="text-xs font-bold uppercase tracking-wider">años de exp.</div>
+            {/* Floating badge */}
+            <div className="absolute -bottom-4 -right-2 md:-right-6 rounded-2xl px-6 py-4 text-center shadow-2xl"
+              style={{ background: "#C9A84C", color: "#0a0a0a" }}>
+              <div className="font-bebas text-4xl leading-none">6+</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider mt-0.5">años de exp.</div>
             </div>
           </div>
 
+          {/* Text */}
           <div>
-            <p className="text-sm font-bold tracking-widest uppercase mb-4" style={{ color: "#C9A84C" }}>
-              Quién soy
-            </p>
-            <h2 className="text-4xl md:text-5xl font-black text-white mb-6 leading-tight">
-              Owhen
-              <br />
-              Aurora Porras
+            <div className="section-label mb-4" data-reveal>
+              <span>Quién soy</span>
+            </div>
+            <h2 className="font-bebas text-6xl md:text-7xl text-white uppercase leading-none mb-8"
+              data-reveal data-delay="80">
+              Owhen<br />Aurora<br />Porras
             </h2>
 
-            <div className="space-y-4 text-white/60 leading-relaxed">
-              <p>
-                Comencé como estudiante universitario sin imaginar que la barbería se convertiría en
-                mi vocación. Hoy, con más de{" "}
-                <strong className="text-white">6 años de trayectoria</strong>, cada corte lleva el
-                mismo nivel de pasión y detalle que el primero.
+            {/* Pull quote */}
+            <blockquote className="border-l-2 pl-5 mb-8" style={{ borderColor: "#C9A84C" }}
+              data-reveal data-delay="160">
+              <p className="text-white/70 text-base leading-relaxed italic">
+                "Hace 6 años solo era un estudiante universitario. Las últimas palabras de mi abuelo
+                me motivaron a no dejar este rubro. Y con el apoyo de mi familia fue más que suficiente
+                para seguir de pie."
               </p>
-              <p>
-                Las últimas palabras de mi abuelo me motivaron a no abandonar este rubro cuando todo
-                parecía difícil. Con el apoyo de mi familia y la confianza de mis clientes, construí
-                una carrera que me enorgullece.
-              </p>
-              <p>
-                Hoy formo parte de{" "}
-                <a
-                  href={`https://instagram.com/${CONFIG.barbershopInstagram}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:underline font-semibold"
-                  style={{ color: "#C9A84C" }}
-                >
-                  {CONFIG.barbershopName}
-                </a>
-                , donde cada sesión está pensada para darte el mejor resultado posible.
-              </p>
-            </div>
+            </blockquote>
 
-            <div className="mt-8 grid grid-cols-2 gap-4">
+            <p className="text-white/50 text-sm leading-relaxed mb-8"
+              data-reveal data-delay="200">
+              Hoy formo parte de{" "}
+              <a href={`https://instagram.com/${CONFIG.barbershopInstagram}`} target="_blank" rel="noopener noreferrer"
+                className="font-semibold hover:underline" style={{ color: "#C9A84C" }}>
+                {CONFIG.barbershopName}
+              </a>
+              , donde cada sesión está pensada para darte el mejor resultado posible.
+            </p>
+
+            {/* Achievements */}
+            <div className="grid grid-cols-2 gap-3" data-reveal data-delay="260">
               {logros.map(({ Icon, label }) => (
-                <div key={label} className="flex items-center gap-3 bg-[#1a1a1a] rounded-xl p-3">
-                  <Icon size={18} style={{ color: "#C9A84C" }} />
-                  <span className="text-white/70 text-sm font-medium">{label}</span>
+                <div key={label} className="flex items-center gap-3 rounded-xl p-3 border border-white/[0.07]"
+                  style={{ background: "#141414" }}>
+                  <Icon size={16} style={{ color: "#C9A84C" }} />
+                  <span className="text-white/65 text-sm font-medium">{label}</span>
                 </div>
               ))}
             </div>
@@ -397,166 +398,128 @@ function About() {
   );
 }
 
-function SocialProof() {
-  const testimonials = [
-    {
-      name: "Martín G.",
-      text: "El mejor corte que me hicieron en años. Owhen te escucha y ejecuta exactamente lo que querés.",
-      rating: 5,
-    },
-    {
-      name: "Facundo R.",
-      text: "Fui por primera vez y volví a la semana. El detalle en el trabajo es impresionante.",
-      rating: 5,
-    },
-    {
-      name: "Santiago L.",
-      text: "La combinación corte + barba quedó perfecta. Muy buen ambiente, muy profesional.",
-      rating: 5,
-    },
+/* ════════════════════════════════════════
+   TESTIMONIOS
+════════════════════════════════════════ */
+function Testimonials() {
+  const items = [
+    { name: "Martín G.",   text: "El mejor corte que me hicieron en años. Te escucha y ejecuta exactamente lo que querés.", r: 5 },
+    { name: "Facundo R.",  text: "Fui por primera vez y volví a la semana. El detalle en el trabajo es impresionante.",      r: 5 },
+    { name: "Santiago L.", text: "La combinación corte + barba quedó perfecta. Muy buen ambiente, muy profesional.",         r: 5 },
   ];
 
   return (
-    <section className="py-20 bg-[#111111]">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="text-center mb-12">
-          <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: "#C9A84C" }}>
-            Experiencias
-          </p>
-          <h2 className="text-3xl md:text-4xl font-black text-white">Lo que dicen mis clientes</h2>
+    <section className="py-20 border-t border-white/[0.06]" style={{ background: "#0f0f0f" }}>
+      <div className="max-w-5xl mx-auto px-6 md:px-12">
+        <div className="section-label mb-3" data-reveal>
+          <span>Clientes</span>
         </div>
+        <h2 className="font-bebas text-5xl md:text-6xl text-white uppercase mb-12" data-reveal data-delay="60">
+          Lo que dicen
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {testimonials.map((t) => (
-            <div key={t.name} className="bg-[#1a1a1a] border border-white/5 rounded-2xl p-6">
-              <div className="flex gap-1 mb-4">
-                {Array.from({ length: t.rating }).map((_, i) => (
-                  <Star key={i} size={14} fill="#C9A84C" style={{ color: "#C9A84C" }} />
+          {items.map((t, i) => (
+            <div key={t.name}
+              className="rounded-2xl p-6 border border-white/[0.07]"
+              style={{ background: "#141414" }}
+              data-reveal data-delay={i * 80}>
+              <div className="flex gap-0.5 mb-4">
+                {Array.from({ length: t.r }).map((_, j) => (
+                  <Star key={j} size={13} fill="#C9A84C" style={{ color: "#C9A84C" }} />
                 ))}
               </div>
-              <p className="text-white/70 text-sm leading-relaxed mb-4">"{t.text}"</p>
-              <p className="text-white font-bold text-sm">— {t.name}</p>
+              <p className="text-white/60 text-sm leading-relaxed mb-5">"{t.text}"</p>
+              <p className="text-white font-semibold text-sm">— {t.name}</p>
             </div>
           ))}
         </div>
-        <p className="text-center text-white/20 text-xs mt-6">
-          * Reemplazá con reseñas reales de tus clientes.
-        </p>
       </div>
     </section>
   );
 }
 
+/* ════════════════════════════════════════
+   LEAD FORM — minimal, focused
+════════════════════════════════════════ */
 function LeadForm() {
   const [form, setForm] = useState({ name: "", phone: "", service: "" });
-  const [submitted, setSubmitted] = useState(false);
+  const [done, setDone] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
     if (!form.name || !form.phone) return;
-    const url = buildWhatsAppUrl(form.name, form.phone, form.service || "No especificado");
-    setSubmitted(true);
-    window.open(url, "_blank");
+    const msg =
+      `Hola Owhen! Vi tu página web y me gustaría reservar un turno.\n\n` +
+      `*Nombre:* ${form.name}\n*Teléfono:* ${form.phone}\n*Servicio:* ${form.service || "A consultar"}\n\n` +
+      `¿Cuándo tenés disponibilidad?`;
+    setDone(true);
+    window.open(wa(msg), "_blank");
   }
 
   return (
     <section id="reservar" className="py-24 bg-[#0a0a0a] relative overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] blur-3xl rounded-full"
-          style={{ background: "rgba(201,168,76,0.05)" }}
-        />
-      </div>
+      {/* Glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full blur-3xl pointer-events-none"
+        style={{ background: "rgba(201,168,76,0.04)" }} />
 
-      <div className="relative z-10 max-w-2xl mx-auto px-5">
-        <div className="text-center mb-12">
-          <p className="text-sm font-bold tracking-widest uppercase mb-3" style={{ color: "#C9A84C" }}>
-            Reservas
-          </p>
-          <h2 className="text-4xl md:text-5xl font-black text-white mb-4">Agendá tu turno</h2>
-          <p className="text-white/50 text-base">
-            Completá el formulario y te contactamos por WhatsApp para confirmar día y hora.
-          </p>
+      <div className="relative z-10 max-w-xl mx-auto px-6">
+        <div className="section-label mb-3" data-reveal>
+          <span>Reservas</span>
         </div>
+        <h2 className="font-bebas text-5xl md:text-6xl text-white uppercase mb-3" data-reveal data-delay="60">
+          Agendá tu turno
+        </h2>
+        <p className="text-white/40 text-sm mb-10 leading-relaxed" data-reveal data-delay="120">
+          Completá el formulario — te contactamos por WhatsApp para confirmar.
+        </p>
 
-        {submitted ? (
-          <div
-            className="bg-[#1a1a1a] rounded-2xl p-10 text-center border"
-            style={{ borderColor: "rgba(201,168,76,0.3)" }}
-          >
-            <CheckCircle2 size={48} className="mx-auto mb-4" style={{ color: "#C9A84C" }} />
-            <h3 className="text-2xl font-black text-white mb-2">Listo</h3>
-            <p className="text-white/60">
-              Te redirigimos a WhatsApp para confirmar tu turno con Owhen.
-            </p>
-            <button
-              onClick={() => setSubmitted(false)}
-              className="mt-6 text-sm hover:underline"
-              style={{ color: "#C9A84C" }}
-            >
-              Hacer otra reserva
+        {done ? (
+          <div className="text-center py-12 rounded-2xl border border-white/[0.08]"
+            style={{ background: "#111" }}
+            data-reveal>
+            <CheckCircle2 size={44} className="mx-auto mb-4" style={{ color: "#C9A84C" }} />
+            <p className="text-white font-bold text-xl mb-1">Listo</p>
+            <p className="text-white/40 text-sm">Abrimos WhatsApp con tu mensaje.</p>
+            <button onClick={() => setDone(false)}
+              className="mt-5 text-xs hover:underline" style={{ color: "#C9A84C" }}>
+              Enviar otro
             </button>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="bg-[#111111] border border-white/8 rounded-2xl p-8 space-y-5"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <form onSubmit={submit} className="space-y-4" data-reveal data-delay="160">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-white/60 text-sm font-medium mb-2">Nombre *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Tu nombre"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full bg-[#1a1a1a] border border-white/10 focus:border-[#C9A84C]/50 outline-none rounded-xl px-4 py-3 text-white placeholder-white/25 transition-colors text-sm"
-                />
+                <label className="block text-white/50 text-xs font-medium mb-2 uppercase tracking-wider">
+                  Nombre *
+                </label>
+                <input type="text" required placeholder="Tu nombre" className="form-input"
+                  value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </div>
               <div>
-                <label className="block text-white/60 text-sm font-medium mb-2">
-                  WhatsApp / Teléfono *
+                <label className="block text-white/50 text-xs font-medium mb-2 uppercase tracking-wider">
+                  WhatsApp *
                 </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="+54 9 ..."
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full bg-[#1a1a1a] border border-white/10 focus:border-[#C9A84C]/50 outline-none rounded-xl px-4 py-3 text-white placeholder-white/25 transition-colors text-sm"
-                />
+                <input type="tel" required placeholder="+54 9 ..." className="form-input"
+                  value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               </div>
             </div>
 
             <div>
-              <label className="block text-white/60 text-sm font-medium mb-2">
-                Servicio de interés
+              <label className="block text-white/50 text-xs font-medium mb-2 uppercase tracking-wider">
+                Servicio
               </label>
-              <select
-                value={form.service}
-                onChange={(e) => setForm({ ...form, service: e.target.value })}
-                className="w-full bg-[#1a1a1a] border border-white/10 focus:border-[#C9A84C]/50 outline-none rounded-xl px-4 py-3 text-white transition-colors text-sm appearance-none cursor-pointer"
-              >
-                <option value="">Seleccioná un servicio...</option>
-                {SERVICES.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
+              <select className="form-input cursor-pointer appearance-none"
+                value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
+                <option value="">Seleccioná...</option>
+                {SERVICES.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
               </select>
             </div>
 
-            <button
-              type="submit"
-              className="btn-primary w-full py-4 rounded-xl font-bold text-base flex items-center justify-center gap-2"
-            >
-              <WhatsAppIcon />
+            <button type="submit" className="cta-primary w-full justify-center py-4 rounded-xl text-sm mt-2">
+              <WhatsAppIcon size={17} />
               Enviar y abrir WhatsApp
             </button>
-
-            <p className="text-center text-white/25 text-xs">
-              Sin spam, sin registros. Solo abrís WhatsApp con tu info pre-cargada.
-            </p>
+            <p className="text-center text-white/20 text-xs">Sin spam. Solo abrís WhatsApp con tu info.</p>
           </form>
         )}
       </div>
@@ -564,77 +527,57 @@ function LeadForm() {
   );
 }
 
+/* ════════════════════════════════════════
+   FOOTER
+════════════════════════════════════════ */
 function Footer() {
-  return (
-    <footer className="bg-black border-t border-white/5 py-12">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <div className="text-xl font-black tracking-widest text-white uppercase mb-1">
-              Owhen<span style={{ color: "#C9A84C" }}> Barber</span>
-            </div>
-            <p className="text-white/30 text-sm">{CONFIG.barbershopName}</p>
-          </div>
+  const links = [
+    { href: "#servicios", label: "Servicios" },
+    { href: "#galeria",   label: "Galería"   },
+    { href: "#sobre-mi",  label: "Sobre mí"  },
+    { href: "#reservar",  label: "Reservar"  },
+  ];
 
-          <div className="flex items-center gap-6 text-sm text-white/40">
-            {[
-              { href: "#servicios", label: "Servicios" },
-              { href: "#galeria", label: "Galería" },
-              { href: "#sobre-mi", label: "Sobre mí" },
-              { href: "#reservar", label: "Reservar" },
-            ].map((link) => (
-              <a key={link.href} href={link.href} className="hover:text-[#C9A84C] transition-colors">
-                {link.label}
-              </a>
+  return (
+    <footer className="bg-black border-t border-white/[0.05] py-10">
+      <div className="max-w-7xl mx-auto px-6 md:px-12">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <span className="font-bebas text-xl tracking-widest text-white uppercase">
+            Owhen<span style={{ color: "#C9A84C" }}> Barber</span>
+          </span>
+
+          <div className="flex items-center gap-6 text-sm text-white/35">
+            {links.map((l) => (
+              <a key={l.href} href={l.href} className="hover:text-white transition-colors">{l.label}</a>
             ))}
           </div>
 
           <div className="flex items-center gap-4">
-            <a
-              href={`https://instagram.com/${CONFIG.instagramHandle}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/40 hover:text-[#C9A84C] transition-colors"
-              aria-label="Instagram"
-            >
+            <a href={`https://instagram.com/${CONFIG.instagramHandle}`} target="_blank" rel="noopener noreferrer"
+              className="text-white/35 hover:text-[#C9A84C] transition-colors" aria-label="Instagram">
               <InstagramIcon />
             </a>
-            <a
-              href={`https://wa.me/${CONFIG.whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/40 hover:text-[#C9A84C] transition-colors"
-              aria-label="WhatsApp"
-            >
+            <a href={wa("Hola Owhen!")} target="_blank" rel="noopener noreferrer"
+              className="text-white/35 hover:text-[#C9A84C] transition-colors" aria-label="WhatsApp">
               <WhatsAppIcon />
             </a>
           </div>
         </div>
-        <div className="mt-8 pt-8 border-t border-white/5 text-center text-white/20 text-xs">
-          © {new Date().getFullYear()} Owhen Aurora Porras. Todos los derechos reservados.
+
+        <div className="mt-8 pt-6 border-t border-white/[0.05] text-center text-white/15 text-xs">
+          © {new Date().getFullYear()} Owhen Aurora Porras — {CONFIG.barbershopName}
         </div>
       </div>
     </footer>
   );
 }
 
-function WhatsAppFloat() {
-  return (
-    <a
-      href={`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent("Hola Owhen! Quiero reservar un turno")}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="whatsapp-pulse fixed bottom-6 right-6 z-50 text-white rounded-full p-4 shadow-2xl transition-all duration-300 hover:scale-110"
-      style={{ background: "#25D366" }}
-      aria-label="Escribir por WhatsApp"
-    >
-      <WhatsAppIcon size={28} />
-    </a>
-  );
-}
-
-/* ───── PÁGINA PRINCIPAL ───── */
+/* ════════════════════════════════════════
+   ROOT
+════════════════════════════════════════ */
 export default function Home() {
+  useReveal();
+
   return (
     <>
       <Navbar />
@@ -643,11 +586,16 @@ export default function Home() {
         <Services />
         <Gallery />
         <About />
-        <SocialProof />
+        <Testimonials />
         <LeadForm />
       </main>
       <Footer />
-      <WhatsAppFloat />
+
+      {/* WhatsApp float */}
+      <a href={wa("Hola Owhen! Quiero reservar un turno")} target="_blank" rel="noopener noreferrer"
+        className="wp-float" aria-label="WhatsApp">
+        <WhatsAppIcon size={26} />
+      </a>
     </>
   );
 }
